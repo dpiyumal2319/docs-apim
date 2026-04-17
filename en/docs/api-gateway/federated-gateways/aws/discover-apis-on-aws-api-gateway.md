@@ -1,70 +1,119 @@
-# Discover API on AWS API Gateway
+# Discover APIs on AWS API Gateway
 
-From 4.6.0 release, WSO2 API Manager supports federated API discovery for APIs deployed in AWS API Gateway. This enables APIs created and managed in AWS to be discovered and brought under the centralized control plane of WSO2 API Manager.
+WSO2 API Manager can discover existing REST APIs from AWS API Gateway and bring them under the WSO2 control plane. After discovery, you can publish those APIs in the Developer Portal and let application developers discover and invoke them through WSO2 API Manager.
 
-Once discovered, these APIs can fully leverage the control plane capabilities of WSO2 API Manager, including:
+This guide follows the simplest discovery path:
 
-Governance enforcement – apply security, compliance, and lifecycle policies consistently.
+1. Prepare AWS access for discovery.
+2. Register AWS as a federated gateway in WSO2 API Manager.
+3. Set **Plan Mapping** to **No mapping** during gateway onboarding.
+4. Wait for the API to be discovered.
+5. Publish the discovered API.
+6. Consume the API by using the security model already configured in AWS.
 
-Unified management – maintain a centralized view of all APIs, eliminating manual imports and fragmented operations.
+!!!note
+    WSO2 API Manager manages discovery, subscriptions, and DevPortal access. AWS API Gateway still owns runtime validation, usage plans, stage attachment, and any custom authorizer logic.
 
-Developer Portal Features – provide a unified catalog where developers can discover AWS-hosted APIs, explore documentation, test endpoints, subscribe to APIs, and access keys and tokens seamlessly.
+## Before You Begin
 
-By integrating AWS APIs into the control plane, organizations can ensure consistent standards, stronger governance, and improved visibility across their API ecosystem.
+Make sure you have the following before you start:
 
-Follow the instructions given below to configure AWS API Gateway as a Federated API Gateway.
+- An existing AWS REST API that is already deployed to an AWS API Gateway stage.
+- Access to a running WSO2 API Manager instance.
+- Permission to sign in to the WSO2 Admin Portal, Publisher Portal, and Developer Portal.
 
-## Step 1: Configure User Credentials in AWS API Gateway
+## Step 1: Create AWS Credentials for Gateway Registration
 
-1. Login to your [AWS](https://console.aws.amazon.com/) account and navigate to Console Home. Search for “IAM” in the search bar.
-2. Click on the IAM service. Navigate to **Users** under **Access Management**.
-3. Create an IAM user in AWS with `AmazonAPIGatewayAdministrator` permission.
-4. Obtain an Access Key and Secret Access Key for the IAM user created in the previous step. Select **Third-party service** as the use case.
+1. Sign in to the [AWS Console](https://console.aws.amazon.com/).
+2. Search for **IAM** and open the service.
+3. Go to **Users** under **Access Management**.
+4. Create an IAM user with permission to manage AWS API Gateway resources.
+5. Generate an **Access key** and **Secret access key** for that user.
+6. Select **Third-party service** as the access-key use case.
 
-    !!!note
-        Note that it is not recommended to enter root credentials of the AWS account. Instead, create a new IAM user with the required permissions and use the credentials of the IAM user. For more information see [Best practices for managing AWS access keys](https://docs.aws.amazon.com/general/latest/gr/aws-access-keys-best-practices.html).
+For a quick start, you can use the managed policy `AmazonAPIGatewayAdministrator`.
 
-## Step 2 : Register AWS API Gateway as a Federated Gateway in WSO2 API Manager
+!!!note
+    Do not use the AWS account root credentials. Use a dedicated IAM user instead. For more information, see [Best practices for managing AWS access keys](https://docs.aws.amazon.com/general/latest/gr/aws-access-keys-best-practices.html).
+
+Result: You have the AWS credentials required to register AWS API Gateway in WSO2 API Manager.
+
+## Step 2: Register AWS API Gateway in WSO2 API Manager
 
 1. Start WSO2 API Manager.
-
 2. Sign in to the Admin Portal.
 
    `https://<hostname>:9443/admin`
 
    `https://localhost:9443/admin`
 
-3. Add a new Gateway Environment.
-    1. Select the Gateway Type as AWS Gateway from the dropdown and provide the relevant details in the fields accordingly.
-    2. Select the Gateway Mode as Read Only, or Read Write based on the requirement.
-    3. Enter the Access Key and Secret Key obtained in Step 1 under Gateway Connector Configurations. 
-    4. Provide the scheduling interval for API discovery in minutes.
-    5. Save the configurations.
+3. Add a new gateway environment.
+4. Set **Gateway Type** to **AWS Gateway**.
+5. Set **Gateway Mode** to **Read Only** if you only want discovery, or **Read Write** if you also want WSO2 API Manager to deploy APIs to AWS later.
+6. Under **Gateway Connector Configurations**, enter the AWS connection details required by your environment, including the access key and secret key from Step 1.
+7. Set **API Discovery Scheduling Interval** to a small value such as `1` minute while you complete this quick start.
 
-    !!!tip
-        If you want to disable the scheduling of API Discovery for the configured gateway environment, specify 0 as the scheduling interval.
+At this point, the Admin Portal also shows a **Plan Mapping** section during onboarding.
+
+- **Local Tier** means a local WSO2 subscription plan. WSO2 API Manager includes default plans such as `Bronze`, `Silver`, `Gold`, and `Unlimited`.
+- **Remote Plan** means an AWS usage plan.
+- **No mapping** means WSO2 API Manager will not generate an AWS API key for subscriptions created with that local WSO2 tier.
+
+For this discovery guide, use the safe default:
+
+1. In **Plan Mapping**, change every local WSO2 tier to **No mapping**.
+2. Save the gateway environment.
+
+!!!warning
+    Set every row to **No mapping** before saving. The onboarding UI loads remote plans automatically, and you should not assume the initial selection is correct.
+
+If you want WSO2 API Manager to generate AWS API keys for discovered APIs, complete this discovery guide first and then follow [Consume Discovered AWS APIs with API Keys]({{base_path}}/api-gateway/federated-gateways/aws/consume-discovered-aws-apis-with-api-keys/).
 
    [![add aws gateway discovery environment]({{base_path}}/assets/img/deploy/add-aws-gw-environment.png){: style="width:90%"}]({{base_path}}/assets/img/deploy/add-aws-gw-discovery.png)
 
+   Replace this with a screenshot of the Admin Portal form that shows the AWS gateway environment details together with the **Plan Mapping** section.
 
-## Step 3 : Deploy to Developer Portal
+Result: AWS is registered as a federated gateway environment in WSO2 API Manager for discovery, with all plan mappings intentionally set to **No mapping**.
 
-1. Sign in to Publisher Portal.
+## Step 3: Wait for the API to Be Discovered
+
+1. Sign in to the Publisher Portal.
+
    `https://<hostname>:9443/publisher`
 
    `https://localhost:9443/publisher`
 
-2. Go to APIs view and the APIs discovered from AWS API Gateway will be listed.
-3. Click on the API to view the API details.
-4. From the left menu, click **Lifecycle** and select **Publish** so that API will deploy to the Developer Portal.
+2. Go to the **APIs** page.
+3. Wait for the configured discovery interval to pass.
+4. Refresh the page and verify that the AWS API appears in the list of APIs.
 
-## Step 4 : Invoke the API
+Result: The API is now visible in the Publisher Portal as a discovered federated API.
+
+!!!note
+    The current discovery flow is schedule-driven. If you set the interval to `1`, discovery should happen within about a minute.
+
+!!!tip
+    If the API does not appear after one discovery cycle, wait for one more cycle and then recheck the AWS region and AWS credentials configured in the gateway environment.
+
+## Step 4: Publish the Discovered API to the Developer Portal
+
+1. In the Publisher Portal, open the discovered API.
+2. From the left menu, go to **Lifecycle**.
+3. Click **Publish**.
+
+Result: The discovered AWS API is now available in the Developer Portal.
+
+## Step 5: Consume the API
+
 1. Sign in to the Developer Portal.
 
    `https://<hostname>:9443/devportal`
 
    `https://localhost:9443/devportal`
 
-2. Create an Application and obtain an access token from the KM you configured in step 3.
+2. Open the discovered API.
+3. Consume the API by using the security model that is already configured in AWS, such as OAuth2, JWT, or another existing runtime security mechanism.
 
-3. Navigate to tryout and invoke the API with above access token.
+If you want WSO2 API Manager to generate AWS API keys for discovered APIs, see [Consume Discovered AWS APIs with API Keys]({{base_path}}/api-gateway/federated-gateways/aws/consume-discovered-aws-apis-with-api-keys/).
+
+Result: The API is discovered, published, and ready to be consumed by using the existing AWS-side security model or the separate WSO2-managed API-key flow.

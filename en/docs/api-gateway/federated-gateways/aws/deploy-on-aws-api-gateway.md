@@ -126,6 +126,12 @@ Please follow the steps below to configure the security for the API.
 
     [![attach aws oauth policy]({{base_path}}/assets/img/deploy/attach-aws-oauth-policy.png){: style="width:70%"}]({{base_path}}/assets/img/deploy/attach-aws-oauth-policy.png)
 
+### Optional: Configure API key authentication for deployed APIs
+
+If you want applications to generate AWS API keys through the WSO2 Developer Portal, first enable API key authentication on the AWS-deployed API and then configure the gateway plan mappings and DevPortal consumption flow.
+
+For the complete AWS API-key consumption flow, see [Consume Discovered AWS APIs with API Keys]({{base_path}}/api-gateway/federated-gateways/aws/consume-discovered-aws-apis-with-api-keys/). The same AWS usage-plan and WSO2 plan-mapping model applies when developers generate API keys through WSO2 API Manager.
+
 ## Step 7 : Deploy and Publish API
 
 1. Navigate to `Deployments` and deploy the API to the AWS API Gateway configured in Step 2.
@@ -140,15 +146,16 @@ Please follow the steps below to configure the security for the API.
 
    `https://localhost:9443/devportal`
 
-2. Create an Application and obtain an access token from the KM you configured in step 3.
-
-3. Navigate to tryout and invoke the API with above access token.
+2. Create an application and subscribe to the API if API key authentication is enabled.
+3. Invoke the API using one of the configured security models:
+    - Use an OAuth2/JWT token from the Key Manager configured in Step 3.
+    - Generate federated credentials from the API's **Credentials** tab and invoke the API with the `x-api-key` header.
 
 !!!note
     If you do not specify an AWS OAuth2 policy when deploying the API, the API will be deployed without any security. AWS OAuth2 policy can be applied at either the API level or the resource level. If policies exist at both levels the resource level policy will take precedence.
 
 !!!note
-    Please note that no subscriptions are required for the APIs deployed to AWS API Gateway.
+    Subscriptions are not required for unsecured AWS deployments or deployments that rely only on custom OAuth2 handling. Subscriptions are required when you enable API key authentication and federated key generation through WSO2 API Manager.
 
 !!!note
     Please note that only REST APIs are supported for deployment to AWS API Gateway.
